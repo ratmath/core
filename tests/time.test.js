@@ -50,6 +50,25 @@ describe("clock times", () => {
   });
 });
 
+describe("huge clock shifts stay exact", () => {
+  test("seconds beyond 2^53 (external QA review)", () => {
+    const t = clock("00:00").add(Q(9007199254740993n, "s"));
+    expect(t.secondsSinceMidnight).toBe(27393);
+    expect(t.daysLater).toBe(104249991374);
+    expect(t.toString({ hours: 24 })).toBe("07:36:33");
+    const back = clock("00:00").subtract(Q(9007199254740993n, "s"));
+    expect(back.secondsSinceMidnight).toBe(86400 - 27393);
+    expect(back.daysLater).toBe(-104249991375);
+  });
+  test("day counts beyond 2^53 come back as bigints", () => {
+    const days = 10n ** 20n;
+    const t = clock("23:59:59").add(Q(days * 86400n + 2n, "s"));
+    expect(t.toString({ hours: 24 })).toBe("00:00:01");
+    expect(t.daysLater).toBe(days + 1n);
+    expect(clock("1:00").add(Q(10n ** 30n, "h")).hour).toBe(Number((1n + 10n ** 30n) % 24n));
+  });
+});
+
 describe("simple dates", () => {
   test("weekdays against known dates", () => {
     expect(simpleDate("1970-01-01").weekdayName).toBe("Thursday");

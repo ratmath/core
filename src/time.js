@@ -46,6 +46,7 @@ export function _registerQuantityFactory(Q) {
   quantityFactory = Q;
 }
 
+// Whole seconds as a bigint, so huge durations stay exact.
 function durationSeconds(duration) {
   const q = typeof duration === "string" ? quantityFactory(duration) : duration;
   if (typeof q?.to !== "function") {
@@ -61,7 +62,7 @@ function durationSeconds(duration) {
   if (!(r instanceof Rational) || r.denominator !== 1n) {
     throw new RangeError("Clock arithmetic uses whole seconds; round the duration first");
   }
-  return Number(r.numerator);
+  return r.numerator;
 }
 
 function secondsQuantity(seconds) {
@@ -81,7 +82,10 @@ export class ClockTime {
   /** @param {number} secondsSinceMidnight 0 to 86399 @param {number} [daysLater] */
   constructor(secondsSinceMidnight, daysLater = 0) {
     this.#seconds = checkInteger(secondsSinceMidnight, "Seconds since midnight", 0, DAY_SECONDS - 1);
-    /** Midnights crossed by the add or subtract that made this time (negative going back). */
+    /**
+     * Midnights crossed by the add or subtract that made this time (negative
+     * going back): a number, or a bigint when beyond Number.MAX_SAFE_INTEGER.
+     */
     this.daysLater = daysLater;
     Object.freeze(this);
   }
@@ -92,9 +96,19 @@ export class ClockTime {
   get secondsSinceMidnight() { return this.#seconds; }
   get isAM() { return this.#seconds < 43200; }
 
+  // `seconds` is a bigint: the day count and remainder are worked out exactly
+  // however large the shift (a Number would round above 2^53).
   #shift(seconds) {
-    const total = this.#seconds + seconds;
-    return new ClockTime(mod(total, DAY_SECONDS), floorDiv(total, DAY_SECONDS));
+    const total = BigInt(this.#seconds) + seconds;
+    const day = BigInt(DAY_SECONDS);
+    let days = total / day;
+    let rest = total % day;
+    if (rest < 0n) {
+      rest += day;
+      days -= 1n;
+    }
+    const safe = days >= BigInt(Number.MIN_SAFE_INTEGER) && days <= BigInt(Number.MAX_SAFE_INTEGER);
+    return new ClockTime(Number(rest), safe ? Number(days) : days);
   }
 
   /** The time a duration later: a time Quantity or a string such as "2 h" or "45 min". */

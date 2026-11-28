@@ -9,7 +9,7 @@
 import { Rational, checkRoundingMode } from "./rational.js";
 import { RationalInterval } from "./rational-interval.js";
 import { BaseSystem } from "./base-system.js";
-import { plainIntegerOperand, toExactBigInt } from "./bigint.js";
+import { INTEGER_MARK, plainIntegerOperand, toExactBigInt } from "./bigint.js";
 
 // A bigint or safe-integer number operand becomes an Integer (see plainIntegerOperand).
 function liftPlain(other) {
@@ -707,4 +707,5 @@ export class Integer {
   }
 }
 
+Object.defineProperty(Integer.prototype, INTEGER_MARK, { value: true });
 Rational._registerInteger(Integer);

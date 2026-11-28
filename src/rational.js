@@ -8,7 +8,7 @@
 
 import { BaseSystem } from "./base-system.js";
 import { negateContinuedFraction, parseRationalParts } from "./rational-literal.js";
-import { plainIntegerOperand, toExactBigInt } from "./bigint.js";
+import { isCoreInteger, plainIntegerOperand, toExactBigInt } from "./bigint.js";
 import { reducedProduct, reducedQuotient, reducedSum } from "./reduced-arithmetic.js";
 
 const POWERS_OF_5 = Object.freeze({
@@ -215,14 +215,12 @@ export class Rational {
 
     // Handle Integer object inputs
     if (
-      numerator &&
-      typeof numerator === "object" &&
-      numerator.constructor.name === "Integer"
+      isCoreInteger(numerator)
     ) {
       this.#numerator = numerator.value;
 
       // Check if denominator is also provided and is an Integer or other types
-      if (denominator && typeof denominator === "object" && denominator.constructor.name === "Integer") {
+      if (isCoreInteger(denominator)) {
         this.#denominator = denominator.value;
       } else if (denominator !== undefined) {
         this.#denominator = toExactBigInt(denominator, "Rational denominator");
@@ -245,7 +243,7 @@ export class Rational {
       const [parsedNumerator, parsedDenominator] = parseRationalParts(numerator);
       let divisor = 1n;
       if (arguments.length > 1) {
-        divisor = denominator && typeof denominator === "object" && denominator.constructor.name === "Integer"
+        divisor = isCoreInteger(denominator)
           ? denominator.value
           : toExactBigInt(denominator, "Rational denominator");
       }
@@ -302,7 +300,7 @@ export class Rational {
         ? null
         : [other.#numerator, other.#denominator];
     }
-    if (prototype?.constructor?.name === "Integer" && !Object.hasOwn(other, "value")) {
+    if (isCoreInteger(other) && !Object.hasOwn(other, "value")) {
       const value = other.value;
       return typeof value === "bigint" ? [value, 1n] : null;
     }
@@ -381,7 +379,7 @@ export class Rational {
       return other._operateExactLeft("add", this);
     }
     // Handle Integer type by importing it dynamically to avoid circular imports
-    if (other.constructor.name === "Integer") {
+    if (isCoreInteger(other)) {
       // Convert Integer to Rational and add
       const otherAsRational = new Rational(other.value, 1n);
       return this.add(otherAsRational);
@@ -426,8 +424,8 @@ export class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("subtract", this);
     }
-    // Handle Integer type by checking constructor name to avoid circular imports
-    if (other.constructor.name === "Integer") {
+    // Handle Integer (recognised by its mark; the modules import each other)
+    if (isCoreInteger(other)) {
       // Convert Integer to Rational and subtract
       const otherAsRational = new Rational(other.value, 1n);
       return this.subtract(otherAsRational);
@@ -471,8 +469,8 @@ export class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("multiply", this);
     }
-    // Handle Integer type by checking constructor name to avoid circular imports
-    if (other.constructor.name === "Integer") {
+    // Handle Integer (recognised by its mark; the modules import each other)
+    if (isCoreInteger(other)) {
       // Convert Integer to Rational and multiply
       const otherAsRational = new Rational(other.value, 1n);
       return this.multiply(otherAsRational);
@@ -516,8 +514,8 @@ export class Rational {
     if (other?.isCertifiedApproximation === true) {
       return other._operateExactLeft("divide", this);
     }
-    // Handle Integer type by checking constructor name to avoid circular imports
-    if (other.constructor.name === "Integer") {
+    // Handle Integer (recognised by its mark; the modules import each other)
+    if (isCoreInteger(other)) {
       if (other.value === 0n) {
         throw new Error("Division by zero");
       }
@@ -557,7 +555,7 @@ export class Rational {
   possibleRelationsTo(other) {
     if (plainIntegerOperand(other) !== undefined) other = new Rational(other);
     if (other?.isCertifiedApproximation === true) other = other.enclosure;
-    if (other?.constructor?.name === "Integer") other = new Rational(other.value, 1n);
+    if (isCoreInteger(other)) other = new Rational(other.value, 1n);
     if (other instanceof Rational) return this.lessThan(other) ? 1 : this.greaterThan(other) ? 4 : 2;
     if (other?.low && other?.high) {
       let mask = 0;

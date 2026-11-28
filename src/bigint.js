@@ -48,3 +48,20 @@ export function plainIntegerOperand(value) {
   }
   return BigInt(value);
 }
+
+/**
+ * Marks Core's Integer class. Rational and the range helpers recognise an
+ * Integer by this mark on its prototype instead of by `constructor.name`,
+ * which bundlers may rename when they minify (Bun 1.4 does even with
+ * `keepNames`), and instead of `instanceof`, so Integers from another copy of
+ * Core still count. `Symbol.for` makes copies share the mark.
+ * @internal
+ */
+export const INTEGER_MARK = Symbol.for("ratmath.core.Integer");
+
+/** True for a Core Integer (not a subclass), from this or another copy of Core. @internal */
+export function isCoreInteger(value) {
+  if (value === null || typeof value !== "object") return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype !== null && Object.hasOwn(prototype, INTEGER_MARK);
+}

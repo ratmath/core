@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Fixed
+
+- Clock arithmetic is exact for huge durations: `clock(...).add`/`subtract`
+  work out the day count and remainder with BigInt instead of a Number, which
+  rounded above 2^53 seconds (adding 9007199254740993 s to midnight gave
+  7:36:32 instead of 7:36:33). `daysLater` is a bigint only beyond
+  `Number.MAX_SAFE_INTEGER` days. Found by the external QA review.
+- Core works when bundled and minified. Rational and the range helpers
+  recognised an Integer by `constructor.name`, which bundlers rename (Bun 1.4
+  does even with `keepNames`), so `new Rational(q.floor())` and
+  `q.add(q.floor())` failed in minified browser bundles. Integer now carries a
+  shared `Symbol.for("ratmath.core.Integer")` mark on its prototype that
+  survives minification and works across copies of Core. `sideEffects` now
+  lists `src/integer.js`, which registers Integer with Rational, so a bundle
+  that imports only `Rational` keeps it (`floor()` used to fail there with
+  "is not a constructor").
+
+### Docs
+
+- The docs bundle is built without identifier minification and every code
+  box runs against the emitted bundle after a mixed Integer/Rational check.
+
 ## 0.12.0 - 2026-11-28
 
 ### Added
