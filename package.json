@@ -31,7 +31,9 @@
     "units.d.ts",
     "src/"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/integer.js"
+  ],
   "scripts": {
     "test": "bun test",
     "test:coverage": "bun test --coverage",

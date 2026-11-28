@@ -163,9 +163,9 @@ export declare const NOT_A_DATE_LIBRARY: string;
 
 /** A time of day to the second; arithmetic wraps around midnight. */
 export declare class ClockTime {
-  constructor(secondsSinceMidnight: number, daysLater?: number);
-  /** Midnights crossed by the add or subtract that made this time. */
-  readonly daysLater: number;
+  constructor(secondsSinceMidnight: number, daysLater?: number | bigint);
+  /** Midnights crossed by the add or subtract that made this time (a bigint only beyond Number.MAX_SAFE_INTEGER days). */
+  readonly daysLater: number | bigint;
   readonly hour: number;
   readonly minute: number;
   readonly second: number;

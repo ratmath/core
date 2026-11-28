@@ -8,6 +8,7 @@
 import { Rational } from "./rational.js";
 import { RationalInterval } from "./rational-interval.js";
 import { RationalIntervalSet } from "./rational-interval-set.js";
+import { isCoreInteger } from "./bigint.js";
 
 const ZERO = Rational.zero;
 const ONE = Rational.one;
@@ -16,7 +17,7 @@ const CHECKER_ID = "ratmath.core.range-arithmetic@1";
 
 function isScalarInput(value) {
   return value instanceof Rational ||
-    value?.constructor?.name === "Integer" ||
+    isCoreInteger(value) ||
     typeof value === "number" || typeof value === "bigint" ||
     typeof value === "string";
 }
@@ -25,7 +26,7 @@ export function asRationalIntervalSet(value) {
   if (value instanceof RationalIntervalSet) return value;
   if (value instanceof RationalInterval) return RationalIntervalSet.fromInterval(value);
   if (isScalarInput(value)) {
-    return RationalIntervalSet.point(value?.constructor?.name === "Integer" ? value.value : value);
+    return RationalIntervalSet.point(isCoreInteger(value) ? value.value : value);
   }
   return new RationalIntervalSet(value);
 }
@@ -37,7 +38,7 @@ function exactInteger(value, label = "Exponent") {
     const rational = new Rational(value);
     if (rational.denominator === 1n) return rational.numerator;
   }
-  if (value?.constructor?.name === "Integer") return value.value;
+  if (isCoreInteger(value)) return value.value;
   if (value instanceof Rational && value.denominator === 1n) return value.numerator;
   throw new TypeError(`${label} must be an exact integer`);
 }

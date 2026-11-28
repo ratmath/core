@@ -12,11 +12,7 @@
 import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { renderMath, addRunbox, stampAssets, stampLinks, KATEX_LINK } from "./docs-kit.js";
 import { runCode } from "../docs/assets/runbox.js";
-import * as coreMain from "../index.js";
-import * as coreUnits from "../src/units.js";
 
-// What a code box sees: the main entry plus @ratmath/core/units.
-const core = { ...coreMain, ...coreUnits };
 
 export const SITE = "https://ratmath.com/core/";
 
@@ -62,7 +58,9 @@ const REDIRECTS = {
 const verbose = process.argv.includes("--verbose");
 
 // 1. The library bundle the pages and boxes use.
-const out = await Bun.build({ entrypoints: ["./scripts/docs-entry.js"], outdir: "./docs/assets", naming: "core.js", target: "browser", format: "esm", minify: { whitespace: true, syntax: true, identifiers: true, keepNames: true } });
+// Identifiers are not minified: Bun 1.4 renames classes even with keepNames,
+// and the code boxes show class names (external QA review, 2026-11-28).
+const out = await Bun.build({ entrypoints: ["./scripts/docs-entry.js"], outdir: "./docs/assets", naming: "core.js", target: "browser", format: "esm", minify: { whitespace: true, syntax: true, identifiers: false } });
 if (!out.success) {
   for (const m of out.logs) console.error(m);
   process.exit(1);
@@ -114,10 +112,20 @@ for (const [from, to] of Object.entries(REDIRECTS)) {
   writeFileSync(`docs/${from}`, `<!doctype html>\n<meta charset="utf-8">\n<title>Moved</title>\n<link rel="canonical" href="${SITE}${to === "index.html" ? "" : to}">\n<meta http-equiv="refresh" content="0; url=${to}">\n<p>This page moved to <a href="${to}">${to}</a>.</p>\n`);
 }
 
-// 4. Every box must run.
+// 4. Every box must run, against the emitted bundle (what the browser loads)
+// after a mixed Integer/Rational check that catches bundling mistakes.
+const bundled = await import("../docs/assets/core.js");
+{
+  const q = new bundled.Rational(65n, 2n);
+  const got = [new bundled.Rational(65n).roundTo(-1), q.add(q.floor()), new bundled.Rational(q.floor()), q.floor().constructor.name].map(String).join(" ");
+  if (got !== "70 129/2 32 Integer") {
+    console.error(`✗ bundle arithmetic gave ${got}, want 70 129/2 32 Integer`);
+    process.exit(1);
+  }
+}
 let failed = 0;
 for (const { page, seed } of seeds) {
-  const res = await runCode(seed, core);
+  const res = await runCode(seed, bundled);
   if (res.error) {
     failed++;
     console.error(`✗ ${page}: ${res.error.name}: ${res.error.message}`);
