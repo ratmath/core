@@ -2,6 +2,14 @@
 
 Please note that there were many AI changes done before this log. Below you should find short summaries of what the AI coding agent has done.
 
+## Release 0.12.1
+**Model:** Claude Opus 5.5
+**Date:** 2026-11-28
+
+Bumped to 0.12.1 and moved the CHANGELOG Unreleased entries (core#18: exact clock shifts for huge durations, minified-bundle Integer recognition, `sideEffects`) under it. Rebuilding the docs changed nothing, since the bundle content is the same as on main.
+
+Prepublish gate checked: `bunx bun@1.4.2 test --coverage` passes (885 tests), examples and pack (0.12.1, 33 files) pass.
+
 ## Release 0.12.0
 **Model:** Claude Opus 5.5
 **Date:** 2026-11-28
